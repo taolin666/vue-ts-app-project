@@ -62,7 +62,7 @@ const date = new Date()
 const year = date.getFullYear()
 const month = ref(Number(route.query.month) || date.getMonth()+1)
 const signsInfos = computed(() => store.state.signs.infos)
-const ret = (signsInfos.value.detail as {[index:string]: unknown})[toZore(month.value)] as {[index:string]: unknown}
+const ret = (signsInfos.value.detail as {[index:string]: unknown})[toZore(month.value)] as {[index:string]: unknown} || []
 const detailMonth = computed(() => {
   return Object.entries(ret).filter((v) => v[1] !== '考勤异常').sort()
 })

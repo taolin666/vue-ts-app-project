@@ -1,14 +1,16 @@
 <template>
-<el-descriptions direction="vertical" :column="9" border>
-  <el-descriptions-item label="月份">{{ month }}月</el-descriptions-item>
-    <el-descriptions-item v-for="value, key in detailKey" :key="key" :label="value">
+  <el-descriptions direction="vertical" :column="9" border>
+    <el-descriptions-item label="月份">{{ month }}月</el-descriptions-item>
+    <el-descriptions-item v-for="(value, key) in detailKey" :key="key" :label="value">
       {{ detailValue[key] }}
     </el-descriptions-item>
     <el-descriptions-item label="操作">
-      <el-button type="primary" plain size="small" @click="handleToException">查看详情</el-button>
+      <el-button type="primary" plain size="small" @click="handleToException"
+        >查看详情</el-button
+      >
     </el-descriptions-item>
     <el-descriptions-item label="考勤状态">
-      <el-tag :type="detailState.type"  size="small">{{detailState.name}}</el-tag>
+      <el-tag :type="detailState.type" size="small">{{ detailState.name }}</el-tag>
     </el-descriptions-item>
   </el-descriptions>
   <el-calendar v-model="date">
@@ -21,7 +23,7 @@
         </el-select>
       </el-space>
     </template>
-    <template #dateCell="{ data }">
+    <template #date-cell="{ data }">
       <div>{{ renderDate(data.day) }}</div>
       <div class="show-time">{{ renderTime(data.day) }}</div>
     </template>
@@ -29,28 +31,28 @@
 </template>
 
 <script setup lang="ts">
-import { ElMessage } from 'element-plus';
-import { defineComponent, reactive, ref, computed, watchEffect } from 'vue';
-import { useRouter } from 'vue-router';
-import { useStore } from '@/stores';
-import { toZore } from '@/utils/common';
-import _ from 'loadsh';
-const store = useStore()
-const usersInfos = computed(() =>  store.state.users.infos)
-const signsInfos = computed(() => store.state.signs.infos)
+import { ElMessage } from "element-plus";
+import { defineComponent, reactive, ref, computed, watchEffect } from "vue";
+import { useRouter } from "vue-router";
+import { useStore } from "@/stores";
+import { toZore } from "@/utils/common";
+import _ from "loadsh";
+const store = useStore();
+const usersInfos = computed(() => store.state.users.infos);
+const signsInfos = computed(() => store.state.signs.infos);
 
 defineComponent({
-  name: 'SignViwe',
-})
-const router = useRouter()
+  name: "SignViwe",
+});
+const router = useRouter();
 
 enum detailKey {
-  normal = '正常出勤',
-  absent = '旷工',
-  miss = '漏打卡',
-  late = '迟到',
-  early = '早退',
-  lateAndEarly = '迟到并早退'
+  normal = "正常出勤",
+  absent = "旷工",
+  miss = "漏打卡",
+  late = "迟到",
+  early = "早退",
+  lateAndEarly = "迟到并早退",
 }
 const detailValue = reactive({
   normal: 0,
@@ -58,101 +60,102 @@ const detailValue = reactive({
   miss: 0,
   late: 0,
   early: 0,
-  lateAndEarly: 0
-})
+  lateAndEarly: 0,
+});
 const detailState = reactive({
-  type: 'danger' as 'success' | 'danger',
-  name: '正常' as '正常'| '异常'
-})
-const date = ref(new Date())
-const year = date.value.getFullYear()
-const month = ref(date.value.getMonth()+1)
+  type: "danger" as "success" | "danger",
+  name: "正常" as "正常" | "异常",
+});
+const date = ref(new Date());
+const year = date.value.getFullYear();
+const month = ref(date.value.getMonth() + 1);
 
 watchEffect((reset) => {
-  console.log('signsInfos.value', signsInfos.value)
-  if (!store.state.signs.infos) {
-    store.commit('signs/updateInfos', {detail:[]})
-  }
-  const detailMonth = (signsInfos.value.detail as {[index:string]: unknown})[toZore(month.value)]as {[index:string]: unknown}
-  for(const attr in detailMonth) {
-    switch(detailMonth[attr]) {
+  const detailMonth = (signsInfos.value.detail as { [index: string]: unknown })[
+    toZore(month.value)
+  ] as { [index: string]: unknown };
+  const a = signsInfos.value.time;
+  console.log("signsInfos.value.time", a);
+  for (const attr in detailMonth) {
+    switch (detailMonth[attr]) {
       case detailKey.normal:
-        detailValue.normal++
-        break
+        detailValue.normal++;
+        break;
       case detailKey.absent:
-        detailValue.absent++
-        break
+        detailValue.absent++;
+        break;
       case detailKey.miss:
-        detailValue.miss++
-        break
+        detailValue.miss++;
+        break;
       case detailKey.late:
-        detailValue.late++
-        break
+        detailValue.late++;
+        break;
       case detailKey.early:
-        detailValue.early++
-        break
+        detailValue.early++;
+        break;
       case detailKey.lateAndEarly:
-        detailValue.lateAndEarly++
-        break
+        detailValue.lateAndEarly++;
+        break;
     }
   }
-  for(const attr in detailValue){
-    if( attr !== 'normal' && detailValue[attr as keyof typeof detailValue] !== 0){
-      detailState.type = 'danger'
-      detailState.name = '异常'
+  for (const attr in detailValue) {
+    if (attr !== "normal" && detailValue[attr as keyof typeof detailValue] !== 0) {
+      detailState.type = "danger";
+      detailState.name = "异常";
     }
   }
-  reset(()=>{
-    detailState.type = 'success'
-    detailState.name = '正常'
-    for(const attr in detailValue){
-      detailValue[attr as keyof typeof detailValue] = 0
+  reset(() => {
+    detailState.type = "success";
+    detailState.name = "正常";
+    for (const attr in detailValue) {
+      detailValue[attr as keyof typeof detailValue] = 0;
     }
-  })
-})
+  });
+});
 
-const handleToException = (() =>{
+const handleToException = () => {
   router.push({
-    path: '/exception',
+    path: "/exception",
     query: {
-      month: month.value
-    }
-  })
-})
-const renderDate = ((day: string) => {
-  console.log('day', day)
-  return day.split('-')[2]
-})
+      month: month.value,
+    },
+  });
+};
+const renderDate = (day: string) => {
+  return day.split("-")[2];
+};
 const renderTime = (day: string) => {
-  const [, month, date] =  day.split('-')
-  const ret = ((signsInfos.value.time as {[index: string]: unknown})[month] as {[index: string]: unknown})[date];
+  const [, month, date] = day.split("-");
+  const ret = ((signsInfos.value.time as { [index: string]: unknown })[month] as {
+    [index: string]: unknown;
+  })[date];
   if (Array.isArray(ret)) {
-    return ret.join('-')
+    return ret.join("-");
   }
-}
-const handleChange = (() =>{
-  date.value = new Date(`${year} + ${month.value}`)
-})
-const handlePutTime = (() =>{
-  store.dispatch('signs/putTimes', usersInfos.value._id).then((res) => {
+};
+const handleChange = () => {
+  date.value = new Date(`${year}.${month.value}`);
+};
+const handlePutTime = () => {
+  store.dispatch("signs/putTimes", { userid: usersInfos.value._id }).then((res) => {
     if (res.data.errcode == 0) {
-      store.commit('signs/updateInfos', res.data.infos)
-      ElMessage.success('签到成功')
+      store.commit("signs/updateInfos", res.data.infos);
+      ElMessage.success("签到成功");
     } else {
-      ElMessage.error('签到失败')
+      ElMessage.error("签到失败");
     }
-  })
-})
+  });
+};
 </script>
 
 <style lang="scss" scoped>
-.el-descriptions{
+.el-descriptions {
   margin: 10px;
 }
-.el-select{
+.el-select {
   width: 80px;
 }
-.show-time{
+.show-time {
   text-align: center;
   line-height: 40px;
   white-space: nowrap;

@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import store from '@/stores'
 import type { StateAll } from '@/stores'
 import _ from 'loadsh'
-import { isEmpty } from 'element-plus/es/utils/types.mjs'
+import { isEmpty } from 'loadsh'
 const Home = () => import('@/views/Home/Home.vue')
 const Login = () => import ("@/views/Login/Login.vue")
 const Apply = () => import ("@/views/Apply/Apply.vue")
@@ -51,8 +51,7 @@ const routes: Array<RouteRecordRaw>=[
           const usersInfo = (store.state as StateAll).users.infos;
           const signsInfo = (store.state as StateAll).signs.infos;
           if (_.isEmpty(signsInfo)) {
-            store.dispatch('signs/getTimes',{id: usersInfo._id}).then((res) => {
-              console.log('res', res)
+            store.dispatch('signs/getTimes',{userid: usersInfo._id}).then((res) => {
               if (res.data.errcode == 0) {
                 store.commit('signs/updateInfos', res.data.infos)
               }
@@ -72,6 +71,19 @@ const routes: Array<RouteRecordRaw>=[
           title: '添加考勤审批',
           icon: 'document-add',
           auth: true,
+        },
+        async beforeEnter(to, from, next) {
+          const usersInfo = (store.state as StateAll).users.infos;
+          const checkApplyList = (store.state as StateAll).checks.applyList;
+          if (_.isEmpty(checkApplyList)) {
+            const res = await store.dispatch('checks/getApply',{applicantid: usersInfo._id})
+              if (res.data.errcode == 0) {
+                store.commit('checks/updateApplyList', res.data.rets)
+              }
+              next()
+          } else {
+            next()
+          }
         }
       },
       {
@@ -94,6 +106,20 @@ const routes: Array<RouteRecordRaw>=[
           title: '异常考勤查询',
           icon: 'warning',
           auth: true,
+        },
+        beforeEnter: (to, from, next) => {
+          const usersInfo = (store.state as StateAll).users.infos;
+          const signsInfo = (store.state as StateAll).signs.infos;
+          if (_.isEmpty(signsInfo)) {
+            store.dispatch('signs/getTimes',{userid: usersInfo._id}).then((res) => {
+              if (res.data.errcode == 0) {
+                store.commit('signs/updateInfos', res.data.infos)
+              }
+              next()
+            })
+          } else {
+            next()
+          }
         }
       },
     ]

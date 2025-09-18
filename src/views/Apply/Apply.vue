@@ -1,16 +1,64 @@
 <template>
-<div>
-    Apply Page
-</div>
+<div class="apply-title">
+    <el-button type="primary" @click="handleOpen">添加审批</el-button>
+    <el-space>
+      <el-input v-model="searchWord" placeholder="请输入搜索关键词" />
+      <el-button type="primary" icon="search">搜索</el-button>
+      <el-divider direction="vertical"></el-divider>
+      <el-radio-group v-model="approverType">
+        <el-radio-button label="全部" />
+        <el-radio-button label="待审批" />
+        <el-radio-button label="已通过" />
+        <el-radio-button label="未通过" />
+      </el-radio-group>
+    </el-space>
+  </div>
+  <div class="apply-table">
+    <!-- <el-table :data="applyList" border>
+      <el-table-column prop="applicantname" label="申请人" width="180" />
+      <el-table-column prop="reason" label="审批事由" width="180" />
+      <el-table-column prop="time" label="时间">
+        <template #default="scope">
+          {{ scope.row.time.join(' - ') }}
+        </template>
+      </el-table-column>
+      <el-table-column prop="note" label="备注" />
+      <el-table-column prop="approvername" label="审批人" width="180" />
+      <el-table-column prop="state" label="状态" width="180" />
+    </el-table> -->
+    <!-- <el-pagination small background layout="prev, pager, next" :total="applyList.length" :page-size="pageSize" @current-change="handleChange" /> -->
+  </div>
 </template>
 
 <script setup lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, ref, computed } from 'vue';
+import { useStore } from '@/stores';
+
+const store = useStore()
 defineComponent({
   name: 'ApplyViwe',
 })
+const approverType = ref('')
+const searchWord = ref('')
+// // const pageApplyList = reactive([])
+// const applyList = computed(() => store.state.checks.applyList)
+// console.log('applyList', applyList)
+
+
+const handleOpen = () => {}
 </script>
 
 <style lang="scss" scoped>
-
+.apply-title{
+  margin: 20px;
+  display: flex;
+  justify-content: space-between;
+}
+.apply-table{
+  margin: 10px;
+  .el-pagination{
+    float: right;
+    margin: 10px;
+  }
+}
 </style>
