@@ -29,6 +29,12 @@ instance.interceptors.response.use(function (response) {
         window.location.replace('/login')
       }, 1000)
     }
+    if (response.data.errmsg == 'error') {
+      store.commit('users/clearToken')
+      setTimeout(() => {
+        window.location.replace('/notServer')
+      }, 1000)
+    }
     return response;
   }, function (error) {
     // 对响应错误做点什么

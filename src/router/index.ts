@@ -10,6 +10,9 @@ const Apply = () => import ("@/views/Apply/Apply.vue")
 const Check = () => import ("@/views/Check/Check.vue")
 const Signs = () => import ("@/views/Signs/Signs.vue")
 const Exception = () => import ("@/views/Exception/Exception.vue")
+const NotFound = () => import ("@/views/NotFound/NotFound.vue")
+const NotAuth = () => import ("@/views/NotAuth/NotAuth.vue")
+const NotServer = () => import ("@/views/NotServer/NotServer.vue")
 // createRouter
 // history: createWebHistory(import.meta.env.BASE_URL),
 
@@ -47,16 +50,24 @@ const routes: Array<RouteRecordRaw>=[
           icon: 'calendar',
           auth: true
         },
-        beforeEnter: (to, from, next) => {
+        async beforeEnter(to, from, next) {
           const usersInfo = (store.state as StateAll).users.infos;
           const signsInfo = (store.state as StateAll).signs.infos;
           if (_.isEmpty(signsInfo)) {
-            store.dispatch('signs/getTimes',{userid: usersInfo._id}).then((res) => {
-              if (res.data.errcode == 0) {
-                store.commit('signs/updateInfos', res.data.infos)
-              }
-              next()
-            })
+            const res = await store.dispatch('signs/getTimes',{userid: usersInfo._id});
+            if (res.data.errcode == 0) {
+              store.commit('signs/updateInfos', res.data.infos)
+            } else {
+              return
+            }
+            const newsRemindRes = await store.dispatch('news/getNewsRemind',{userid: usersInfo._id});
+            if (newsRemindRes.data.errcode == 0) {
+              // newsRemindRes.data.info.applicant = true
+              // newsRemindRes.data.info.approver = true
+              console.log('newsRemindRes', newsRemindRes)
+              store.commit('news/updateNewsInfo', newsRemindRes.data.info)
+            }
+            next()
           } else {
             next()
           }
@@ -75,12 +86,19 @@ const routes: Array<RouteRecordRaw>=[
         async beforeEnter(to, from, next) {
           const usersInfo = (store.state as StateAll).users.infos;
           const checkApplyList = (store.state as StateAll).checks.applyList;
+          const newInfo = (store.state as StateAll).news.infos;
           if (_.isEmpty(checkApplyList)) {
             const res = await store.dispatch('checks/getApply',{applicantid: usersInfo._id})
+            if (res.data.errcode == 0) {
+              store.commit('checks/updateApplyList', res.data.rets)
+            }
+            if (newInfo.applicant) {
+              const res = await store.dispatch('news/putNewsRemind',{userid: usersInfo._id, applicant: false})
               if (res.data.errcode == 0) {
-                store.commit('checks/updateApplyList', res.data.rets)
+                store.commit('news/updateNewsInfo', res.data.info)
               }
-              next()
+            }
+            next()
           } else {
             next()
           }
@@ -95,6 +113,34 @@ const routes: Array<RouteRecordRaw>=[
           title: '我的考勤审批',
           icon: 'finished',
           auth: true,
+        },
+        async beforeEnter(to, from, next) {
+          const usersInfo = (store.state as StateAll).users.infos;
+          const checkList = (store.state as StateAll).checks.checkList;
+          const newInfo = (store.state as StateAll).news.infos;
+          if (_.isEmpty(checkList)) {
+            const res = await store.dispatch('checks/getApply',{approverid: usersInfo._id})
+            if (res.data.errcode == 0) {
+              store.commit('checks/updateCheckList', res.data.rets)
+            }
+            const newsRemindRes = await store.dispatch('news/getNewsRemind',{userid: usersInfo._id});
+            console.log('newsRemindRes', newsRemindRes)
+            if (newsRemindRes.data.errcode == 0) {
+              newsRemindRes.data.info.applicant = true
+              newsRemindRes.data.info.approver = true
+              console.log('newsRemindRes', newsRemindRes)
+              store.commit('news/updateNewsInfo', newsRemindRes.data.info)
+            }
+            if (newInfo.approver) {
+              const res = await store.dispatch('news/putNewsRemind',{userid: usersInfo._id, approver: false})
+              if (res.data.errcode == 0) {
+                store.commit('news/updateNewsInfo', res.data.info)
+              }
+            }
+            next()
+          } else {
+            next()
+          }
         }
       },
       {
@@ -107,16 +153,27 @@ const routes: Array<RouteRecordRaw>=[
           icon: 'warning',
           auth: true,
         },
-        beforeEnter: (to, from, next) => {
+        async beforeEnter(to, from, next) {
           const usersInfo = (store.state as StateAll).users.infos;
           const signsInfo = (store.state as StateAll).signs.infos;
+          const checkApplyList = (store.state as StateAll).checks.applyList;
           if (_.isEmpty(signsInfo)) {
-            store.dispatch('signs/getTimes',{userid: usersInfo._id}).then((res) => {
+            const res = await store.dispatch('signs/getTimes',{userid: usersInfo._id})
+            if (res.data.errcode == 0) {
+              store.commit('signs/updateInfos', res.data.infos)
+            } else {
+              return
+            }
+            next()
+          } else {
+            next()
+          }
+          if (_.isEmpty(checkApplyList)) {
+            const res = await store.dispatch('checks/getApply',{applicantid: usersInfo._id})
               if (res.data.errcode == 0) {
-                store.commit('signs/updateInfos', res.data.infos)
+                store.commit('checks/updateApplyList', res.data.rets)
               }
               next()
-            })
           } else {
             next()
           }
@@ -128,7 +185,22 @@ const routes: Array<RouteRecordRaw>=[
     path:'/login',
     name: 'LoginView',
     component: Login
-  }
+  },
+  {
+    path:'/:pathMatch(.*)*',
+    name: 'notFound',
+    component: NotFound
+  },
+  {
+    path:'/notAuth',
+    name: 'notAuth',
+    component: NotAuth
+  },
+  {
+    path:'/notServer',
+    name: 'notServer',
+    component: NotServer
+  },
 ]
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -143,6 +215,10 @@ router.beforeEach((to, from, next) => {
       store.dispatch('users/getInfo').then((res) => {
         if (res.data.errcode == 0) {
           store.commit('users/updateInfo', res.data.infos)
+          console.log('res.data.infos', res.data.infos)
+          if (!res.data.infos.permission.includes(to.name)) {
+            next('/notAuth')
+          }
           next()
         }
       })

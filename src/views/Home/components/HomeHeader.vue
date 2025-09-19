@@ -7,23 +7,31 @@
     </span>
     <span class="home-header-title">在线考勤系统</span>
     <el-dropdown>
-      <el-badge>
+      <el-badge :is-dot="isDot">
         <el-icon :size="20"><Bell /></el-icon>
       </el-badge>
       <template #dropdown>
         <el-dropdown-menu>
-          <el-dropdown-item>暂无消息</el-dropdown-item>
+          <el-dropdown-item @click="handleNavigate('/apply')" v-if="newsInfo.applicant"
+            >有审批结果消息</el-dropdown-item
+          >
+          <el-dropdown-item @click="handleNavigate('/check')" v-if="newsInfo.approver"
+            >有审批请求消息</el-dropdown-item
+          >
+          <el-dropdown-item v-if="!newsInfo.applicant && !newsInfo.approver"
+            >暂无消息</el-dropdown-item
+          >
         </el-dropdown-menu>
       </template>
     </el-dropdown>
     <el-dropdown>
       <el-space class="home-header-space">
-        <el-avatar :src="head" /> {{name}}
+        <el-avatar :src="head" /> {{ name }}
       </el-space>
       <template #dropdown>
         <el-dropdown-menu>
           <el-dropdown-item>个人中心</el-dropdown-item>
-					<!-- @click="handleLogout" -->
+          <!-- @click="handleLogout" -->
           <el-dropdown-item @click="outHandle">退出</el-dropdown-item>
         </el-dropdown-menu>
       </template>
@@ -32,53 +40,60 @@
 </template>
 
 <script setup lang="ts">
-import { useStore } from '@/stores';
-import { computed } from 'vue';
+import { useStore } from "@/stores";
+import { computed } from "vue";
+import { useRouter } from "vue-router";
 
-const store = useStore()
+const store = useStore();
+const router = useRouter();
 
-const name = computed(() => store.state.users.infos.name)
-const head = computed(() => store.state.users.infos.head)
+const name = computed(() => store.state.users.infos.name);
+const head = computed(() => store.state.users.infos.head);
+const newsInfo = computed(() => store.state.news.infos);
+const isDot = computed(() => newsInfo.value.applicant || newsInfo.value.approver);
 
-const outHandle = (() => {
-  store.commit('users/clearToken')
+const outHandle = () => {
+  store.commit("users/clearToken");
   setTimeout(() => {
-    window.location.replace('/login')
+    window.location.replace("/login");
   }, 500);
-})
+};
+const handleNavigate = (path: string) => {
+  router.push(path);
+};
 </script>
 
 <style scoped lang="scss">
-.home-header{
+.home-header {
   font-size: 34px;
   display: flex;
   align-items: center;
   height: 100%;
   .home-header-logo {
-      .icon-vue,
-      .icon-icon-test,
-      .icon-typescript {
-        margin-right: 5px;
-        font-size: inherit;
-      }
-      .icon-vue {
-        color: green;
-      }
-      .icon-icon-test {
-        color: #deb887;
-      }
-      .icon-typescript {
-        color: blue;
-      }
+    .icon-vue,
+    .icon-icon-test,
+    .icon-typescript {
+      margin-right: 5px;
+      font-size: inherit;
     }
-    .home-header-title {
-      margin-left: 30px;
-      font-weight: 700;
-      font-size: 18px;
-      margin-right: auto;
+    .icon-vue {
+      color: green;
     }
-    .home-header-space{
-      margin-left: 20px;
+    .icon-icon-test {
+      color: #deb887;
     }
+    .icon-typescript {
+      color: blue;
+    }
+  }
+  .home-header-title {
+    margin-left: 30px;
+    font-weight: 700;
+    font-size: 18px;
+    margin-right: auto;
+  }
+  .home-header-space {
+    margin-left: 20px;
+  }
 }
 </style>
